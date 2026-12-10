@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.kambwallet.app.data.entity.TransactionType
 import com.kambwallet.app.viewmodel.WalletViewModel
 import java.text.SimpleDateFormat

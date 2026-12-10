@@ -1,5 +1,6 @@
 package com.kambwallet.app.ui.settings
 
+import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -30,8 +31,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.kambwallet.app.data.entity.Account
+import com.kambwallet.app.data.PinManager
 import com.kambwallet.app.viewmodel.WalletViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -41,6 +44,13 @@ fun SettingsScreen(viewModel: WalletViewModel, onBack: () -> Unit) {
     var newName by remember { mutableStateOf("") }
     var newPercent by remember { mutableStateOf("") }
     val totalPercent = accounts.sumOf { it.splitPercent }
+
+    val context = LocalContext.current
+    val pinManager = remember { PinManager(context) }
+    var hasPin by remember { mutableStateOf(pinManager.hasPin()) }
+    var currentPin by remember { mutableStateOf("") }
+    var newPin by remember { mutableStateOf("") }
+    var confirmPin by remember { mutableStateOf("") }
 
     Scaffold(
         topBar = {
@@ -101,6 +111,81 @@ fun SettingsScreen(viewModel: WalletViewModel, onBack: () -> Unit) {
             ) {
                 Text("Add Account")
             }
+
+            Spacer(Modifier.height(24.dp))
+            Divider()
+            Spacer(Modifier.height(8.dp))
+            Text("App Lock", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.height(8.dp))
+
+            if (hasPin) {
+                OutlinedTextField(
+                    value = currentPin,
+                    onValueChange = { if (it.length <= 6) currentPin = it },
+                    label = { Text("Current PIN") },
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+            }
+            OutlinedTextField(
+                value = newPin,
+                onValueChange = { if (it.length <= 6) newPin = it },
+                label = { Text(if (hasPin) "New PIN" else "Set PIN") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            OutlinedTextField(
+                value = confirmPin,
+                onValueChange = { if (it.length <= 6) confirmPin = it },
+                label = { Text("Confirm PIN") },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(Modifier.height(8.dp))
+            Row {
+                Button(
+                    onClick = {
+                        val allowedToChange = !hasPin || pinManager.checkPin(currentPin)
+                        when {
+                            !allowedToChange ->
+                                Toast.makeText(context, "Current PIN is wrong", Toast.LENGTH_SHORT).show()
+                            newPin.length < 4 ->
+                                Toast.makeText(context, "PIN must be at least 4 digits", Toast.LENGTH_SHORT).show()
+                            newPin != confirmPin ->
+                                Toast.makeText(context, "PINs don't match", Toast.LENGTH_SHORT).show()
+                            else -> {
+                                pinManager.setPin(newPin)
+                                hasPin = true
+                                currentPin = ""
+                                newPin = ""
+                                confirmPin = ""
+                                Toast.makeText(context, "PIN saved", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (hasPin) "Change PIN" else "Set PIN")
+                }
+                if (hasPin) {
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            if (pinManager.checkPin(currentPin)) {
+                                pinManager.clearPin()
+                                hasPin = false
+                                currentPin = ""
+                                Toast.makeText(context, "PIN removed", Toast.LENGTH_SHORT).show()
+                            } else {
+                                Toast.makeText(context, "Current PIN is wrong", Toast.LENGTH_SHORT).show()
+                            }
+                        },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text("Remove PIN")
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
